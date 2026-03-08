@@ -1,0 +1,68 @@
+---
+import Layout from '../components/Layout.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+---
+
+<Layout title="404: Not Found">
+  <Header slot="header" />
+  
+  <div class="container container-center">
+    <div class="error-content text-center">
+      <h1 class="error-code text-accent">404</h1>
+      <h2 class="error-title">Page Not Found</h2>
+      <p class="error-desc text-muted">
+        大変申し訳ありません。<br />
+        お探しのページは削除されたか、URLが変更された可能性があります。
+      </p>
+      
+      <div class="mt-8">
+        <a href="/" class="btn-primary">ホームに戻る</a>
+      </div>
+    </div>
+  </div>
+
+  <Footer slot="footer" />
+</Layout>
+
+<style>
+  .container-center {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 60vh;
+  }
+  
+  .error-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--spacing-4);
+  }
+  
+  .error-code {
+    font-size: 8rem;
+    line-height: 1;
+    margin: 0;
+    font-weight: 800;
+  }
+  
+  .error-title {
+    font-size: var(--font-size-2xl);
+    margin: 0;
+  }
+  
+  .error-desc {
+    font-size: var(--font-size-lg);
+    line-height: 1.6;
+    margin-top: var(--spacing-2);
+  }
+  
+  .mt-8 {
+    margin-top: var(--spacing-8);
+  }
+  
+  .text-center {
+    text-align: center;
+  }
+</style>

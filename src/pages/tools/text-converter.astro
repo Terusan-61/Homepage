@@ -1,0 +1,263 @@
+---
+import Layout from '../../components/Layout.astro';
+import Header from '../../components/Header.astro';
+import Footer from '../../components/Footer.astro';
+---
+
+<Layout title="Text Converter Tool">
+  <Header slot="header" />
+  
+  <div class="container">
+    <div class="tool-header">
+      <a href="/tools" class="back-link">&larr; Back to Tools</a>
+      <h1 class="tool-title">Text Converter</h1>
+      <p class="tool-description">テキストの大文字・小文字変換、ひらがな・カタカナ変換、不要な空白の削除などを一括で行います。</p>
+    </div>
+
+    <div class="tool-workspace">
+      <div class="input-section">
+        <label for="text-input" class="section-label">Input</label>
+        <textarea id="text-input" class="text-area" placeholder="変換したいテキストを入力してください..."></textarea>
+      </div>
+
+      <div class="controls-section">
+        <div class="control-group card">
+          <h3 class="control-title">英字変換 (English)</h3>
+          <div class="button-grid">
+            <button class="btn-secondary convert-btn" data-action="uppercase">ALL UPPERCASE</button>
+            <button class="btn-secondary convert-btn" data-action="lowercase">all lowercase</button>
+            <button class="btn-secondary convert-btn" data-action="capitalize">Capitalize Words</button>
+          </div>
+        </div>
+
+        <div class="control-group card">
+          <h3 class="control-title">日本語変換 (Japanese)</h3>
+          <div class="button-grid">
+            <button class="btn-secondary convert-btn" data-action="hira2kata">ひらがな &rarr; カタカナ</button>
+            <button class="btn-secondary convert-btn" data-action="kata2hira">カタカナ &rarr; ひらがな</button>
+            <button class="btn-secondary convert-btn" data-action="zen2han">全角英数 &rarr; 半角</button>
+            <button class="btn-secondary convert-btn" data-action="han2zen">半角英数 &rarr; 全角</button>
+          </div>
+        </div>
+
+        <div class="control-group card">
+          <h3 class="control-title">フォーマット整形 (Formatting)</h3>
+          <div class="button-grid">
+            <button class="btn-secondary convert-btn" data-action="remove-spaces">すべての空白を削除</button>
+            <button class="btn-secondary convert-btn" data-action="trim-lines">各行の前後空白を削除</button>
+            <button class="btn-secondary convert-btn" data-action="remove-empty-lines">空行を削除</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="output-section">
+        <div class="output-header">
+          <label for="text-output" class="section-label">Output</label>
+          <button id="copy-btn" class="btn-primary copy-btn">Copy Result</button>
+        </div>
+        <textarea id="text-output" class="text-area output-area" readonly placeholder="変換結果がここに表示されます..."></textarea>
+      </div>
+    </div>
+  </div>
+
+  <Footer slot="footer" />
+</Layout>
+
+<script>
+  const textInput = document.getElementById('text-input') as HTMLTextAreaElement;
+  const textOutput = document.getElementById('text-output') as HTMLTextAreaElement;
+  const convertBtns = document.querySelectorAll('.convert-btn');
+  const copyBtn = document.getElementById('copy-btn');
+
+  // 日本語変換ユーティリティ
+  const Utils = {
+    // ひらがな -> カタカナ
+    hiraToKata(str: string) {
+      return str.replace(/[\u3041-\u3096]/g, match => {
+        const chr = match.charCodeAt(0) + 0x60;
+        return String.fromCharCode(chr);
+      });
+    },
+    // カタカナ -> ひらがな
+    kataToHira(str: string) {
+      return str.replace(/[\u30a1-\u30f6]/g, match => {
+        const chr = match.charCodeAt(0) - 0x60;
+        return String.fromCharCode(chr);
+      });
+    },
+    // 全角英数字 -> 半角
+    zenToHan(str: string) {
+      return str.replace(/[Ａ-Ｚａ-ｚ０-９]/g, match => {
+        return String.fromCharCode(match.charCodeAt(0) - 0xFEE0);
+      });
+    },
+    // 半角英数字 -> 全角
+    hanToZen(str: string) {
+      return str.replace(/[A-Za-z0-9]/g, match => {
+        return String.fromCharCode(match.charCodeAt(0) + 0xFEE0);
+      });
+    }
+  };
+
+  // アクションマップ
+  const actions: Record<string, (text: string) => string> = {
+    'uppercase': (t) => t.toUpperCase(),
+    'lowercase': (t) => t.toLowerCase(),
+    'capitalize': (t) => t.replace(/\b\w/g, c => c.toUpperCase()),
+    
+    'hira2kata': (t) => Utils.hiraToKata(t),
+    'kata2hira': (t) => Utils.kataToHira(t),
+    'zen2han': (t) => Utils.zenToHan(t),
+    'han2zen': (t) => Utils.hanToZen(t),
+    
+    'remove-spaces': (t) => t.replace(/[\s\u3000]+/g, ''), // 半角空白、タブ、改行、全角空白
+    'trim-lines': (t) => t.split('\n').map(line => line.trim()).join('\n'),
+    'remove-empty-lines': (t) => t.split('\n').filter(line => line.trim() !== '').join('\n')
+  };
+
+  // ボタンイベント紐付け
+  convertBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const actionKey = btn.getAttribute('data-action');
+      if (actionKey && actions[actionKey] && textInput) {
+        const result = actions[actionKey](textInput.value);
+        if (textOutput) {
+          textOutput.value = result;
+        }
+      }
+    });
+  });
+
+  // コピー機能
+  if (copyBtn && textOutput) {
+    copyBtn.addEventListener('click', async () => {
+      if (textOutput.value.length > 0) {
+        try {
+          await navigator.clipboard.writeText(textOutput.value);
+          const originalText = copyBtn.textContent;
+          copyBtn.textContent = 'Copied!';
+          setTimeout(() => {
+            copyBtn.textContent = originalText;
+          }, 2000);
+        } catch (err) {
+          console.error('Failed to copy text: ', err);
+        }
+      }
+    });
+  }
+</script>
+
+<style>
+  .tool-header {
+    margin-bottom: var(--spacing-8);
+  }
+
+  .back-link {
+    display: inline-block;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+    margin-bottom: var(--spacing-4);
+  }
+
+  .back-link:hover {
+    color: var(--color-accent-primary);
+  }
+
+  .tool-title {
+    font-size: var(--font-size-3xl);
+    margin-bottom: var(--spacing-2);
+  }
+
+  .tool-description {
+    color: var(--color-text-secondary);
+  }
+
+  .tool-workspace {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--spacing-6);
+  }
+
+  @media (min-width: 1024px) {
+    .tool-workspace {
+      grid-template-columns: 1fr 300px 1fr;
+    }
+  }
+
+  .section-label {
+    display: block;
+    font-size: var(--font-size-lg);
+    font-weight: 600;
+    margin-bottom: var(--spacing-2);
+    color: var(--color-text-primary);
+  }
+
+  .text-area {
+    width: 100%;
+    height: 400px;
+    background-color: var(--color-bg-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--border-radius-md);
+    padding: var(--spacing-4);
+    color: var(--color-text-primary);
+    font-family: inherit;
+    font-size: var(--font-size-base);
+    resize: vertical;
+  }
+
+  .text-area:focus {
+    outline: none;
+    border-color: var(--color-accent-primary);
+    box-shadow: 0 0 0 1px var(--color-accent-primary);
+  }
+
+  .output-area {
+    background-color: rgba(23, 23, 23, 0.5); /* slightly dimmer */
+  }
+
+  .controls-section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-4);
+    /* For desktop, keep it sticky to center column */
+    height: fit-content;
+    position: sticky;
+    top: 100px;
+  }
+
+  .control-group {
+    padding: var(--spacing-4);
+  }
+
+  .control-title {
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
+    margin-bottom: var(--spacing-3);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .button-grid {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-2);
+  }
+
+  .convert-btn {
+    width: 100%;
+    font-size: var(--font-size-sm);
+    padding: var(--spacing-2);
+  }
+
+  .output-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: var(--spacing-2);
+  }
+  
+  .copy-btn {
+    padding: var(--spacing-1) var(--spacing-3);
+    font-size: var(--font-size-sm);
+  }
+</style>

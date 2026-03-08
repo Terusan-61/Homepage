@@ -1,0 +1,222 @@
+---
+import Layout from '../../components/Layout.astro';
+import Header from '../../components/Header.astro';
+import Footer from '../../components/Footer.astro';
+---
+
+<Layout title="Character Count Tool">
+  <Header slot="header" />
+  
+  <div class="container">
+    <div class="tool-header">
+      <a href="/tools" class="back-link">&larr; Back to Tools</a>
+      <h1 class="tool-title">Character Count</h1>
+      <p class="tool-description">入力されたテキストの文字数、空白を除いた文字数、行数などをリアルタイムで計算します。</p>
+    </div>
+
+    <div class="tool-workspace">
+      <div class="input-section">
+        <textarea id="text-input" class="text-area" placeholder="ここにテキストを入力してください..."></textarea>
+        <div class="actions">
+          <button id="clear-btn" class="btn-secondary">Clear</button>
+          <button id="copy-btn" class="btn-primary">Copy Text</button>
+        </div>
+      </div>
+
+      <div class="stats-section">
+        <div class="stat-card">
+          <span class="stat-value" id="count-total">0</span>
+          <span class="stat-label">文字数 (空白含む)</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-value" id="count-nowhitespace">0</span>
+          <span class="stat-label">文字数 (空白なし)</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-value" id="count-lines">0</span>
+          <span class="stat-label">行数</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-value text-accent" id="count-bytes">0</span>
+          <span class="stat-label">バイト数 (UTF-8)</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <Footer slot="footer" />
+</Layout>
+
+<script>
+  const textInput = document.getElementById('text-input') as HTMLTextAreaElement;
+  const clearBtn = document.getElementById('clear-btn');
+  const copyBtn = document.getElementById('copy-btn');
+  
+  const elTotal = document.getElementById('count-total');
+  const elNoWhitespace = document.getElementById('count-nowhitespace');
+  const elLines = document.getElementById('count-lines');
+  const elBytes = document.getElementById('count-bytes');
+
+  function updateStats() {
+    const text = textInput.value;
+    
+    // Total characters
+    if (elTotal) elTotal.textContent = text.length.toString();
+    
+    // Characters without whitespace (spaces, tabs, newlines)
+    if (elNoWhitespace) {
+      const noWhitespace = text.replace(/\s/g, '').length;
+      elNoWhitespace.textContent = noWhitespace.toString();
+    }
+    
+    // Lines
+    if (elLines) {
+      const lines = text.length === 0 ? 0 : text.split('\n').length;
+      elLines.textContent = lines.toString();
+    }
+    
+    // Bytes (UTF-8)
+    if (elBytes) {
+      const bytes = new Blob([text]).size;
+      elBytes.textContent = bytes.toString();
+    }
+  }
+
+  // Event Listeners
+  if (textInput) {
+    textInput.addEventListener('input', updateStats);
+  }
+
+  if (clearBtn) {
+    clearBtn.addEventListener('click', () => {
+      if (textInput) {
+        textInput.value = '';
+        updateStats();
+        textInput.focus();
+      }
+    });
+  }
+
+  if (copyBtn) {
+    copyBtn.addEventListener('click', async () => {
+      if (textInput && textInput.value.length > 0) {
+        try {
+          await navigator.clipboard.writeText(textInput.value);
+          const originalText = copyBtn.textContent;
+          copyBtn.textContent = 'Copied!';
+          setTimeout(() => {
+            copyBtn.textContent = originalText;
+          }, 2000);
+        } catch (err) {
+          console.error('Failed to copy text: ', err);
+        }
+      }
+    });
+  }
+</script>
+
+<style>
+  .tool-header {
+    margin-bottom: var(--spacing-8);
+  }
+
+  .back-link {
+    display: inline-block;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+    margin-bottom: var(--spacing-4);
+  }
+
+  .back-link:hover {
+    color: var(--color-accent-primary);
+  }
+
+  .tool-title {
+    font-size: var(--font-size-3xl);
+    margin-bottom: var(--spacing-2);
+  }
+
+  .tool-description {
+    color: var(--color-text-secondary);
+  }
+
+  .tool-workspace {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--spacing-8);
+  }
+
+  @media (min-width: 768px) {
+    .tool-workspace {
+      grid-template-columns: 2fr 1fr;
+    }
+  }
+
+  .input-section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-4);
+  }
+
+  .text-area {
+    width: 100%;
+    min-height: 300px;
+    background-color: var(--color-bg-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--border-radius-md);
+    padding: var(--spacing-4);
+    color: var(--color-text-primary);
+    font-family: inherit;
+    font-size: var(--font-size-base);
+    resize: vertical;
+  }
+
+  .text-area:focus {
+    outline: none;
+    border-color: var(--color-accent-primary);
+    box-shadow: 0 0 0 1px var(--color-accent-primary);
+  }
+
+  .actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--spacing-4);
+  }
+
+  .stats-section {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--spacing-4);
+    align-content: start;
+  }
+
+  @media (min-width: 768px) {
+    .stats-section {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .stat-card {
+    background-color: var(--color-bg-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--border-radius-md);
+    padding: var(--spacing-4);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+
+  .stat-value {
+    font-size: var(--font-size-3xl);
+    font-weight: 700;
+    line-height: 1;
+    margin-bottom: var(--spacing-2);
+  }
+
+  .stat-label {
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
+  }
+</style>

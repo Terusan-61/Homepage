@@ -1,0 +1,129 @@
+---
+import Layout from '../../components/Layout.astro';
+import Header from '../../components/Header.astro';
+import Footer from '../../components/Footer.astro';
+import { getCollection } from 'astro:content';
+
+const posts = await getCollection('blog');
+
+// Sort posts by date (newest first)
+posts.sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+---
+
+<Layout title="Blog">
+  <Header slot="header" />
+  
+  <div class="container">
+    <div class="page-header">
+      <h1 class="page-title">Blog</h1>
+      <p class="page-description">日々の気づき、タイピングの記録などを綴っています。</p>
+    </div>
+
+    <div class="blog-list">
+      {posts.map(post => (
+        <a href={`/blog/${post.slug}`} class="card blog-card">
+          <div class="blog-card-content">
+            <h2 class="blog-title">{post.data.title}</h2>
+            <div class="blog-meta">
+              <time datetime={post.data.pubDate.toISOString()}>
+                {post.data.pubDate.toLocaleDateString('ja-JP', {
+                  year: 'numeric',
+                  month: 'short',
+                  day: 'numeric',
+                })}
+              </time>
+            </div>
+            {post.data.description && (
+              <p class="blog-description">{post.data.description}</p>
+            )}
+          </div>
+          <div class="blog-card-action text-accent">
+            続きを読む &rarr;
+          </div>
+        </a>
+      ))}
+    </div>
+  </div>
+
+  <Footer slot="footer" />
+</Layout>
+
+<style>
+  .page-header {
+    text-align: center;
+    margin-bottom: var(--spacing-12);
+  }
+
+  .page-title {
+    font-size: var(--font-size-3xl);
+    margin-bottom: var(--spacing-2);
+  }
+
+  .page-description {
+    font-size: var(--font-size-lg);
+    color: var(--color-text-secondary);
+  }
+
+  .blog-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-6);
+    max-width: 800px;
+    margin: 0 auto;
+  }
+
+  .blog-card {
+    display: flex;
+    flex-direction: column;
+    text-decoration: none;
+    color: inherit;
+    padding: var(--spacing-6);
+  }
+
+  @media (min-width: 600px) {
+    .blog-card {
+      flex-direction: row;
+      justify-content: space-between;
+      align-items: center;
+    }
+  }
+
+  .blog-card-content {
+    flex: 1;
+  }
+
+  .blog-title {
+    font-size: var(--font-size-xl);
+    margin-bottom: var(--spacing-2);
+    line-height: 1.3;
+  }
+
+  .blog-meta {
+    font-size: var(--font-size-sm);
+    color: var(--color-text-muted);
+    margin-bottom: var(--spacing-3);
+  }
+
+  .blog-description {
+    color: var(--color-text-secondary);
+    margin: 0;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .blog-card-action {
+    margin-top: var(--spacing-4);
+    font-size: var(--font-size-sm);
+    font-weight: 500;
+  }
+
+  @media (min-width: 600px) {
+    .blog-card-action {
+      margin-top: 0;
+      margin-left: var(--spacing-6);
+      white-space: nowrap;
+    }
+  }
+</style>

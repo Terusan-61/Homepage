@@ -1,0 +1,166 @@
+---
+import Layout from '../components/Layout.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import { Image } from 'astro:assets';
+import terusanIcon from '../images/terusan.png';
+---
+
+<Layout title="About">
+  <Header slot="header" />
+  
+  <div class="container">
+    <div class="page-header">
+      <h1 class="page-title">About Me</h1>
+      <p class="page-description">私のこれまでの経歴や、タイピングへの熱意についてまとめました。</p>
+    </div>
+
+    <div class="about-content">
+      <section class="about-section card">
+        <h2>プロフィール</h2>
+        <Image src={terusanIcon} alt="てるさんのアイコン画像" width={200} height={200} style="border-radius: 50%; display: block; margin:20px auto;" />
+        <p>
+          こんにちは、<strong>てるさん</strong>です。Google Antigravityを使用したWeb開発や便利ツールの作成を楽しんでいます。
+          世の中の便利を増やすというモットーの元、活動しています。
+        </p>
+        <p>
+          また、これまで個人でChrome拡張機能の開発なども行ってきました。
+        </p>
+      </section>
+
+      <section class="about-section card">
+        <h2>タイピングへの情熱 <span class="text-accent">Typing Resume</span></h2>
+        <p>
+          タイピングは私の特技の一つであり、長年にわたり速度と正確性の向上に努めてきました。
+        </p>
+        
+        <div class="resume-grid">
+          <div class="resume-item">
+            <h3>得意な入力方式</h3>
+            <p>ローマ字入力</p>
+          </div>
+          <div class="resume-item">
+            <h3>使用キーボード</h3>
+            <p>Logicool G515-WL-TCBK</p>
+          </div>
+          <div class="resume-item">
+            <h3>主な実績・記録</h3>
+            <ul class="resume-list">
+              <li>プレイグラムタイピング Lv.100 タイピングのかみ 到達済み</li>
+              <li>プレイグラムタイピング 腕試し アルティメット級 スコア1,263</li>
+              <li>タイピングチャレンジ レベル7 ノーミスクリア</li>
+              <li>タイ速 S+9 350打鍵</li>
+              <li>寿司打 高級 17,120円分お得</li>
+              <li>タイピンガーZ Z5討伐</li>
+            </ul>
+          </div>
+        </div>
+        
+        <p class="mt-4 text-muted" style="font-size: var(--font-size-sm);">
+          ※ 将来的には、私がプレイした実際のタイピングデータを収集し、詳細な統計情報を表示する専用の「Typing Dashboard」を実装する予定です。
+        </p>
+      </section>
+    </div>
+  </div>
+
+  <Footer slot="footer" />
+</Layout>
+
+<style>
+  .page-header {
+    text-align: center;
+    margin-bottom: var(--spacing-12);
+  }
+
+  .page-title {
+    font-size: var(--font-size-3xl);
+    margin-bottom: var(--spacing-2);
+  }
+
+  .page-description {
+    font-size: var(--font-size-lg);
+    color: var(--color-text-secondary);
+  }
+
+  .about-content {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-8);
+  }
+
+  .about-section h2 {
+    font-size: var(--font-size-2xl);
+    margin-bottom: var(--spacing-6);
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-2);
+  }
+
+  .resume-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--spacing-6);
+    margin: var(--spacing-6) 0;
+    padding: var(--spacing-6);
+    background-color: var(--color-bg-base);
+    border-radius: var(--border-radius-md);
+    border: 1px solid var(--color-border);
+  }
+
+  @media (min-width: 600px) {
+    .resume-grid {
+      grid-template-columns: 1fr 1fr;
+    }
+    
+    .resume-item:last-child {
+      grid-column: span 2;
+    }
+  }
+
+  .resume-item h3 {
+    font-size: var(--font-size-base);
+    color: var(--color-text-secondary);
+    margin-bottom: var(--spacing-2);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .resume-item p, .resume-list {
+    font-size: var(--font-size-lg);
+    color: var(--color-text-primary);
+    font-weight: 500;
+  }
+
+  .resume-list {
+    list-style-position: inside;
+    margin: 0;
+    padding: 0;
+  }
+
+  .resume-list li {
+    margin-bottom: var(--spacing-1);
+  }
+
+  .mt-4 { margin-top: var(--spacing-4); }
+  .text-muted { color: var(--color-text-muted); }
+
+  .border-accent {
+    border-color: var(--color-accent-muted);
+  }
+
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-2);
+  }
+
+  .tag {
+    background-color: var(--color-bg-base);
+    color: var(--color-accent-primary);
+    border: 1px solid var(--color-accent-muted);
+    padding: var(--spacing-1) var(--spacing-3);
+    border-radius: var(--border-radius-full);
+    font-size: var(--font-size-sm);
+    font-weight: 500;
+  }
+</style>

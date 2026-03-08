@@ -1,0 +1,118 @@
+---
+import Layout from '../../components/Layout.astro';
+import Header from '../../components/Header.astro';
+import Footer from '../../components/Footer.astro';
+
+const tools = [
+  {
+    title: "Character Count",
+    description: "リアルタイムで文字数、単語数、行数などをカウントするシンプルなツールです。",
+    url: "/tools/character-count",
+    icon: "📝"
+  },
+  {
+    title: "Text Converter",
+    description: "大文字・小文字の変換、ひらがな・カタカナの変換、不要な空白の削除などを一括で行うツールです。",
+    url: "/tools/text-converter",
+    icon: "🔄"
+  },
+  {
+    title: "Markdown Preview",
+    description: "ブラウザ上でMarkdownを入力し、リアルタイムにプレビュー結果を確認できるエディタです。",
+    url: "/tools/markdown-preview",
+    icon: "👁️"
+  },
+  {
+    title: "Typing Game",
+    description: "自作の簡易タイピングゲーム。慣用句の10問を打鍵する簡単なゲームです。",
+    url: "/tools/typing-game",
+    icon: "⌨️"
+  }
+];
+---
+
+<Layout title="Tools">
+  <Header slot="header" />
+  
+  <div class="container">
+    <div class="page-header">
+      <h1 class="page-title">Tools</h1>
+      <p class="page-description">日々の作業を少し便利にする、ブラウザ上で動くオリジナルのWebツール集です。</p>
+    </div>
+
+    <div class="tools-grid">
+      {tools.map(tool => (
+        <a href={tool.url} class="card tool-card">
+          <div class="tool-icon">{tool.icon}</div>
+          <div class="tool-content">
+            <h2 class="tool-title">{tool.title}</h2>
+            <p class="tool-desc">{tool.description}</p>
+          </div>
+        </a>
+      ))}
+    </div>
+  </div>
+
+  <Footer slot="footer" />
+</Layout>
+
+<style>
+  .page-header {
+    text-align: center;
+    margin-bottom: var(--spacing-12);
+  }
+
+  .page-title {
+    font-size: var(--font-size-3xl);
+    margin-bottom: var(--spacing-2);
+  }
+
+  .page-description {
+    font-size: var(--font-size-lg);
+    color: var(--color-text-secondary);
+  }
+
+  .tools-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--spacing-6);
+  }
+
+  @media (min-width: 600px) {
+    .tools-grid {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  .tool-card {
+    display: flex;
+    gap: var(--spacing-4);
+    text-decoration: none;
+    color: inherit;
+    align-items: flex-start;
+  }
+
+  .tool-icon {
+    font-size: var(--font-size-3xl);
+    background-color: var(--color-bg-elevated);
+    width: 60px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--border-radius-md);
+    flex-shrink: 0;
+  }
+
+  .tool-title {
+    font-size: var(--font-size-xl);
+    margin-top: 0;
+    margin-bottom: var(--spacing-2);
+  }
+
+  .tool-desc {
+    color: var(--color-text-secondary);
+    margin: 0;
+    font-size: var(--font-size-sm);
+  }
+</style>

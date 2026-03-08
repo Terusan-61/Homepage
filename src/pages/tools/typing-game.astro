@@ -1,0 +1,552 @@
+---
+import Layout from '../../components/Layout.astro';
+import Header from '../../components/Header.astro';
+import Footer from '../../components/Footer.astro';
+---
+
+<Layout title="Typing Game">
+  <Header slot="header" />
+  
+  <div class="container container-wide">
+    <div class="tool-header">
+      <a href="/tools" class="back-link">&larr; Back to Tools</a>
+      <h1 class="tool-title">Typing Game</h1>
+      <p class="tool-description">自作のタイピングゲームエンジンを移植したプレイアブルモックです。スペースキーで開始します。</p>
+    </div>
+
+    <!-- プレイスクリーン -->
+    <div id="game-container" class="game-container">
+      
+      <!-- 待機画面 -->
+      <div id="screen-start" class="screen-box">
+        <h2>スペースキーを押してスタート</h2>
+        <p>10単語のタイムアタックです。</p>
+      </div>
+
+      <!-- カウントダウン -->
+      <div id="screen-countdown" class="screen-box" style="display: none;">
+        <h1 id="countdown-text" class="countdown-text">3</h1>
+      </div>
+
+      <!-- ゲーム画面 -->
+      <div id="screen-play" class="screen-box" style="display: none;">
+        <div class="header-stats">
+          <div class="stat"><span class="label">残り:</span> <span id="info-count">10</span></div>
+          <div class="stat"><span class="label">KPM:</span> <span id="info-kpm">0</span></div>
+          <div class="stat"><span class="label">正確さ:</span> <span id="info-accuracy">100.0</span>%</div>
+        </div>
+        
+        <div class="word-display">
+          <div id="word-kanji" class="kanji">準備中...</div>
+          <div id="word-kana" class="kana">じゅんびちゅう</div>
+          <div id="word-romaji" class="romaji"></div>
+        </div>
+
+        <div class="progress-bar-wrapper">
+          <div id="progress-bar" class="progress-bar"></div>
+        </div>
+      </div>
+
+      <!-- リザルト画面 -->
+      <div id="screen-result" class="screen-box" style="display: none;">
+        <h2>📝 リザルト</h2>
+        <div class="result-stats">
+          <div class="r-stat">スコア: <span id="final-score" class="text-accent">0</span></div>
+          <div class="r-stat">タイム: <span id="final-time">0秒00</span></div>
+          <div class="r-stat">KPM: <span id="final-kpm">0</span></div>
+          <div class="r-stat">正確率: <span id="final-acc">0</span>%</div>
+          <div class="r-stat">ミス: <span id="final-miss">0</span>回</div>
+        </div>
+        <button id="btn-retry" class="btn-primary" style="margin-top: 20px;">もう一度プレイ (スペースキー)</button>
+      </div>
+
+    </div>
+  </div>
+
+  <Footer slot="footer" />
+</Layout>
+
+<script>
+  // --------------------------------------------------
+  // 1. ローマ字変換エンジン (engine.js から抜粋)
+  // --------------------------------------------------
+  const ROMA_TABLE: Record<string, string[]> = {
+      'あ': ['a'], 'い': ['i', 'yi'], 'う': ['u', 'wu', 'whu'], 'え': ['e'], 'お': ['o'],
+      'か': ['ka', 'ca'], 'き': ['ki'], 'く': ['ku', 'cu', 'qu'], 'け': ['ke'], 'こ': ['ko', 'co'],
+      'さ': ['sa'], 'し': ['si', 'shi', 'ci'], 'す': ['su'], 'せ': ['se', 'ce'], 'そ': ['so', 'co'],
+      'た': ['ta'], 'ち': ['ti', 'chi'], 'つ': ['tu', 'tsu'], 'て': ['te'], 'と': ['to'],
+      'な': ['na'], 'に': ['ni'], 'ぬ': ['nu'], 'ね': ['ne'], 'の': ['no'],
+      'は': ['ha'], 'ひ': ['hi'], 'ふ': ['hu', 'fu'], 'へ': ['he'], 'ほ': ['ho'],
+      'ま': ['ma'], 'み': ['mi'], 'む': ['mu'], 'め': ['me'], 'も': ['mo'],
+      'や': ['ya'], 'ゆ': ['yu'], 'よ': ['yo'],
+      'ら': ['ra'], 'り': ['ri'], 'る': ['ru'], 'れ': ['re'], 'ろ': ['ro'],
+      'わ': ['wa'], 'を': ['wo'], 'ん': ['n', 'nn', 'xn', "n'"],
+      'が': ['ga'], 'ぎ': ['gi'], 'ぐ': ['gu'], 'げ': ['ge'], 'ご': ['go'],
+      'ざ': ['za'], 'じ': ['zi', 'ji'], 'ず': ['zu'], 'ぜ': ['ze'], 'ぞ': ['zo'],
+      'だ': ['da'], 'ぢ': ['di'], 'づ': ['du'], 'で': ['de'], 'ど': ['do'],
+      'ば': ['ba'], 'び': ['bi'], 'ぶ': ['bu'], 'べ': ['be'], 'ぼ': ['bo'],
+      'ぱ': ['pa'], 'ぴ': ['pi'], 'ぷ': ['pu'], 'ぺ': ['pe'], 'ぽ': ['po'],
+      'きゃ': ['kya'], 'きゅ': ['kyu'], 'きょ': ['kyo'],
+      'しゃ': ['sya', 'sha'], 'しゅ': ['syu', 'shu'], 'しょ': ['syo', 'sho'],
+      'ちゃ': ['tya', 'cha', 'cya'], 'ちゅ': ['tyu', 'chu', 'cyu'], 'ちょ': ['tyo', 'cho', 'cyo'],
+      'にゃ': ['nya'], 'にゅ': ['nyu'], 'にょ': ['nyo'],
+      'ひゃ': ['hya'], 'ひゅ': ['hyu'], 'ひょ': ['hyo'],
+      'みゃ': ['mya'], 'みゅ': ['myu'], 'みょ': ['myo'],
+      'りゃ': ['rya'], 'りゅ': ['ryu'], 'りょ': ['ryo'],
+      'ぎゃ': ['gya'], 'ぎゅ': ['gyu'], 'ぎょ': ['gyo'],
+      'じゃ': ['ja', 'zya', 'jya'], 'じゅ': ['ju', 'zyu', 'jyu'], 'じょ': ['jo', 'zyo', 'jyo'],
+      'びゃ': ['bya'], 'びゅ': ['byu'], 'びょ': ['byo'],
+      'ぴゃ': ['pya'], 'ぴゅ': ['pyu'], 'ぴょ': ['pyo'],
+      'ぁ': ['xa', 'la'], 'ぃ': ['xi', 'li'], 'ぅ': ['xu', 'lu'], 'ぇ': ['xe', 'le'], 'ぉ': ['xo', 'lo'],
+      'ゃ': ['xya', 'lya'], 'ゅ': ['xyu', 'lyu'], 'ょ': ['xyo', 'lyo'],
+      'っ': ['xtu', 'xtsu', 'ltu', 'ltsu'],
+      'ー': ['-'], '、': [','], '。': ['.'], '？': ['?'], '！': ['!']
+  };
+
+  const currentPatternMemo = new Map();
+
+  function cartesianProduct(arr1: string[], arr2: string[]) {
+      const res = [];
+      if (arr1.length === 0) return arr2;
+      if (arr2.length === 0) return arr1;
+      for (const a1 of arr1) {
+          for (const a2 of arr2) {
+              res.push(a1 + a2);
+          }
+      }
+      return res;
+  }
+
+  function generateTypingPatterns(reading: string): string[] {
+      if (reading.length === 0) return [""];
+      if (currentPatternMemo.has(reading)) return currentPatternMemo.get(reading);
+
+      const patterns = [];
+      if (reading[0] === 'っ') {
+          const remainingPatterns = generateTypingPatterns(reading.substring(1));
+          const tsuPatterns = ROMA_TABLE['っ'];
+          patterns.push(...cartesianProduct(tsuPatterns, remainingPatterns));
+          if (remainingPatterns.length > 0) {
+              for (const rp of remainingPatterns) {
+                  const firstChar = rp[0];
+                  if (firstChar && !['a', 'i', 'u', 'e', 'o'].includes(firstChar)) {
+                      patterns.push(firstChar + rp);
+                  }
+              }
+          }
+      } else if (reading[0] === 'ん') {
+          const nextChar = reading.substring(1, 2);
+          let nPatterns = ['n', 'nn', 'xn', "n'"];
+          if (nextChar === "" || "あいうえおやゆよなにぬねのん".includes(nextChar)) {
+              nPatterns = ['nn', 'xn', "n'"];
+          }
+          const remainingPatterns = generateTypingPatterns(reading.substring(1));
+          patterns.push(...cartesianProduct(nPatterns, remainingPatterns));
+      } else {
+          if (reading.length > 1 && ROMA_TABLE[reading.substring(0, 2)]) {
+              const kana2 = reading.substring(0, 2);
+              const patterns2 = ROMA_TABLE[kana2];
+              const remaining2 = generateTypingPatterns(reading.substring(2));
+              patterns.push(...cartesianProduct(patterns2, remaining2));
+          }
+          const kana1 = reading.substring(0, 1);
+          const patterns1 = ROMA_TABLE[kana1] || [kana1];
+          const remaining1 = generateTypingPatterns(reading.substring(1));
+          patterns.push(...cartesianProduct(patterns1, remaining1));
+      }
+
+      const uniquePatterns = [...new Set(patterns)];
+      currentPatternMemo.set(reading, uniquePatterns);
+      return uniquePatterns;
+  }
+
+  // --------------------------------------------------
+  // 2. ゲームロジック (game.js から要点抜粋)
+  // --------------------------------------------------
+  const defaultWords = [
+      { text: "からすの行水", reading: "からすのぎょうずい" },
+      { text: "虫が知らせる", reading: "むしがしらせる" },
+      { text: "水を打ったよう", reading: "みずをうったよう" },
+      { text: "花を添える", reading: "はなをそえる" },
+      { text: "一事が万事", reading: "いちじがばんじ" },
+      { text: "鎌をかける", reading: "かまをかける" },
+      { text: "足を洗う", reading: "あしをあらう" },
+      { text: "肩を持つ", reading: "かたをもつ" },
+      { text: "一寸先は闇", reading: "いっすんさきはやみ" },
+      { text: "身を粉にする", reading: "みをこにする" },
+  ];
+
+  const MAX_WORDS = 10;
+  let currentWords: {text: string, reading: string}[] = [];
+  let wordIndex = 0;
+  let currentWordPatterns: string[] = [];
+  let typedString = "";
+
+  // ステータス管理
+  let gameState = 'START'; // START, COUNTDOWN, PLAYING, RESULT
+  let gameStartTime = 0;
+  let totalKeys = 0;
+  let totalMisses = 0;
+  let countdownTimer: number | null = null;
+
+  // DOM
+  const sStart = document.getElementById('screen-start');
+  const sCountdown = document.getElementById('screen-countdown');
+  const sPlay = document.getElementById('screen-play');
+  const sResult = document.getElementById('screen-result');
+  const cdText = document.getElementById('countdown-text');
+  
+  const uiKanji = document.getElementById('word-kanji');
+  const uiKana = document.getElementById('word-kana');
+  const uiRomaji = document.getElementById('word-romaji');
+  const uiCount = document.getElementById('info-count');
+  const uiKpm = document.getElementById('info-kpm');
+  const uiAcc = document.getElementById('info-accuracy');
+  const uiProg = document.getElementById('progress-bar');
+  const btnRetry = document.getElementById('btn-retry');
+
+  function showScreen(id: string) {
+    if(sStart) sStart.style.display = 'none';
+    if(sCountdown) sCountdown.style.display = 'none';
+    if(sPlay) sPlay.style.display = 'none';
+    if(sResult) sResult.style.display = 'none';
+    const tgt = document.getElementById(id);
+    if(tgt) tgt.style.display = 'flex';
+  }
+
+  function initGame() {
+    gameState = 'START';
+    showScreen('screen-start');
+    
+    // シャッフルして単語を選ぶ
+    const shuffled = [...defaultWords].sort(() => 0.5 - Math.random());
+    currentWords = shuffled.slice(0, MAX_WORDS);
+    
+    wordIndex = 0;
+    totalKeys = 0;
+    totalMisses = 0;
+    if(uiProg) uiProg.style.width = '100%';
+  }
+
+  function startCountdown() {
+    if (gameState !== 'START' && gameState !== 'RESULT') return;
+    gameState = 'COUNTDOWN';
+    showScreen('screen-countdown');
+    
+    let count = 3;
+    if(cdText) cdText.textContent = count.toString();
+    
+    countdownTimer = setInterval(() => {
+        count--;
+        if (count > 0) {
+            if(cdText) cdText.textContent = count.toString();
+        } else {
+            if(countdownTimer) clearInterval(countdownTimer);
+            startGame();
+        }
+    }, 1000);
+  }
+
+  function startGame() {
+    gameState = 'PLAYING';
+    gameStartTime = Date.now();
+    showScreen('screen-play');
+    nextWord();
+  }
+
+  function nextWord() {
+    if (wordIndex >= currentWords.length) {
+        finishGame();
+        return;
+    }
+
+    const wordData = currentWords[wordIndex];
+    if(uiKanji) uiKanji.textContent = wordData.text;
+    if(uiKana) uiKana.textContent = wordData.reading;
+    if(uiCount) uiCount.textContent = (currentWords.length - wordIndex).toString();
+    
+    currentPatternMemo.clear(); // キャッシュクリア
+    currentWordPatterns = generateTypingPatterns(wordData.reading);
+    typedString = "";
+    
+    if(uiRomaji) uiRomaji.classList.remove('mistake-anim');
+    updateRomajiDisplay();
+    updateProgress();
+  }
+
+  function updateRomajiDisplay() {
+    if(!uiRomaji) return;
+    const validPatterns = currentWordPatterns.filter(p => p.startsWith(typedString));
+    let bestPattern = "";
+    if (validPatterns.length > 0) {
+        bestPattern = validPatterns.reduce((a, b) => a.length <= b.length ? a : b);
+    } else {
+        bestPattern = typedString + "?";
+    }
+
+    let displayHtml = `<span class="typed-text">${typedString}</span>`;
+    if (bestPattern.length > typedString.length) {
+        displayHtml += `<span class="upcoming-text">${bestPattern.substring(typedString.length)}</span>`;
+    }
+    uiRomaji.innerHTML = displayHtml;
+  }
+
+  function updateProgress() {
+    if(uiProg) {
+      const percentage = ((currentWords.length - wordIndex) / currentWords.length) * 100;
+      uiProg.style.width = percentage + "%";
+    }
+  }
+
+  function updateStats() {
+    const now = Date.now();
+    const elapsedSec = (now - gameStartTime) / 1000;
+    if (elapsedSec > 0 && uiKpm) {
+        uiKpm.textContent = Math.floor((totalKeys / elapsedSec) * 60).toString();
+    }
+    const totalTyped = totalKeys + totalMisses;
+    if (totalTyped > 0 && uiAcc) {
+        uiAcc.textContent = ((totalKeys / totalTyped) * 100).toFixed(1);
+    }
+  }
+
+  function finishGame() {
+    gameState = 'RESULT';
+    showScreen('screen-result');
+    
+    const elapsedSec = (Date.now() - gameStartTime) / 1000;
+    const totalTyped = totalKeys + totalMisses;
+    const accuracy = totalTyped > 0 ? (totalKeys / totalTyped) : 0;
+    
+    const kpmRow = elapsedSec > 0 ? ((totalKeys / elapsedSec) * 60) : 0;
+    const finalScore = Math.floor(kpmRow * Math.pow(accuracy, 3));
+    
+    const secPart = Math.floor(elapsedSec % 60);
+    const msPart = Math.floor((elapsedSec % 1) * 100);
+    const timeStr = elapsedSec >= 60 
+        ? `${Math.floor(elapsedSec / 60)}分${secPart}秒${msPart.toString().padStart(2, '0')}`
+        : `${secPart}秒${msPart.toString().padStart(2, '0')}`;
+
+    const eScore = document.getElementById('final-score');
+    const eTime = document.getElementById('final-time');
+    const eKpm = document.getElementById('final-kpm');
+    const eAcc = document.getElementById('final-acc');
+    const eMiss = document.getElementById('final-miss');
+
+    if(eScore) eScore.textContent = finalScore.toString();
+    if(eTime) eTime.textContent = timeStr;
+    if(eKpm) eKpm.textContent = Math.floor(kpmRow).toString();
+    if(eAcc) eAcc.textContent = (accuracy * 100).toFixed(2);
+    if(eMiss) eMiss.textContent = totalMisses.toString();
+  }
+
+  // キーボードイベントハンドラ
+  document.addEventListener('keydown', (e) => {
+    // スクロール等のデフォルト動作を防ぐ
+    if (e.code === 'Space' && ['START', 'RESULT'].includes(gameState)) {
+        e.preventDefault();
+        if (gameState === 'RESULT') {
+            initGame();
+        }
+        startCountdown();
+        return;
+    }
+
+    if (e.code === 'Escape') {
+      if(countdownTimer) clearInterval(countdownTimer);
+      initGame();
+      return;
+    }
+
+    if (gameState !== 'PLAYING') return;
+    if (e.repeat) return;
+    if (e.key.length !== 1 || e.ctrlKey || e.altKey) return;
+
+    if (e.code === 'Space') e.preventDefault(); // ゲーム中のスペーススクロール防止
+
+    const key = e.key.toLowerCase();
+    const nextTyped = typedString + key;
+    const potentialPatterns = currentWordPatterns.filter(p => p.startsWith(nextTyped));
+
+    if (potentialPatterns.length > 0) {
+        // 正解
+        if(uiRomaji) uiRomaji.classList.remove('mistake-anim');
+        typedString += key;
+        currentWordPatterns = potentialPatterns;
+        totalKeys++;
+        
+        updateStats();
+
+        if (currentWordPatterns.includes(typedString)) {
+            wordIndex++;
+            nextWord();
+        } else {
+            updateRomajiDisplay();
+        }
+    } else {
+        // ミス
+        totalMisses++;
+        if(uiRomaji) {
+          uiRomaji.classList.remove('mistake-anim');
+          void uiRomaji.offsetWidth; // reflow to restart animation
+          uiRomaji.classList.add('mistake-anim');
+        }
+        updateStats();
+    }
+  });
+
+  if(btnRetry) {
+    btnRetry.addEventListener('click', () => {
+      initGame();
+      startCountdown();
+    });
+  }
+
+  // 初期化呼び出し
+  initGame();
+</script>
+
+<style>
+  .container-wide {
+    max-width: var(--max-width-wide);
+  }
+
+  .tool-header {
+    margin-bottom: var(--spacing-6);
+  }
+  .back-link {
+    display: inline-block;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+    margin-bottom: var(--spacing-2);
+  }
+  .back-link:hover { color: var(--color-accent-primary); }
+  .tool-title { font-size: var(--font-size-3xl); margin-bottom: var(--spacing-2); }
+  .tool-description { color: var(--color-text-secondary); }
+
+  .game-container {
+    background-color: var(--color-bg-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--border-radius-lg);
+    min-height: 500px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .screen-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: var(--spacing-8);
+    width: 100%;
+    height: 100%;
+  }
+
+  /* セクションごとの微調整 */
+  #screen-start h2 {
+    font-size: var(--font-size-2xl);
+    color: var(--color-accent-primary);
+  }
+  
+  .countdown-text {
+    font-size: 8rem;
+    color: var(--color-accent-primary);
+    margin: 0;
+  }
+
+  #screen-play {
+    justify-content: space-between;
+  }
+
+  .header-stats {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    padding: var(--spacing-4);
+    font-size: var(--font-size-base);
+    color: var(--color-text-secondary);
+    background-color: rgba(0,0,0,0.2);
+    border-bottom: 1px solid var(--color-border);
+    border-radius: var(--border-radius-lg) var(--border-radius-lg) 0 0;
+    position: absolute;
+    top: 0;
+    left: 0;
+  }
+
+  .word-display {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--spacing-4);
+    margin-top: var(--spacing-16);
+  }
+
+  .kanji { font-size: var(--font-size-3xl); font-weight: 700; }
+  .kana { font-size: var(--font-size-lg); color: var(--color-accent-primary); }
+  
+  .romaji {
+    font-family: monospace;
+    font-size: var(--font-size-4xl);
+    letter-spacing: 2px;
+    background: var(--color-bg-elevated);
+    padding: var(--spacing-2) var(--spacing-6);
+    border-radius: var(--border-radius-md);
+    margin-top: var(--spacing-4);
+  }
+
+  /* JavaScriptで動的に追加されるクラスには :global() を使用してスタイルを適用します */
+  :global(.typed-text) { color: var(--color-text-muted); opacity: 0.3; }
+  :global(.upcoming-text) { color: var(--color-text-primary); }
+
+  :global(.mistake-anim) {
+    animation: shake 0.2s cubic-bezier(.36,.07,.19,.97) both;
+    background-color: rgba(231, 76, 60, 0.2) !important;
+  }
+
+  @keyframes shake {
+    10%, 90% { transform: translate3d(-1px, 0, 0); }
+    20%, 80% { transform: translate3d(2px, 0, 0); }
+    30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+    40%, 60% { transform: translate3d(4px, 0, 0); }
+  }
+
+  .progress-bar-wrapper {
+    width: 100%;
+    height: 8px;
+    background-color: var(--color-bg-elevated);
+    position: absolute;
+    bottom: 0;
+    left: 0;
+  }
+  .progress-bar {
+    height: 100%;
+    background-color: var(--color-accent-primary);
+    width: 100%;
+    transition: width 0.3s ease;
+  }
+
+  .result-stats {
+    background: var(--color-bg-base);
+    padding: var(--spacing-6);
+    border-radius: var(--border-radius-md);
+    border: 1px solid var(--color-border);
+    width: 100%;
+    max-width: 400px;
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-2);
+  }
+  .r-stat {
+    display: flex;
+    justify-content: space-between;
+    font-size: var(--font-size-lg);
+    border-bottom: 1px dashed var(--color-border);
+    padding-bottom: var(--spacing-1);
+  }
+  .r-stat span { font-weight: bold; }
+</style>

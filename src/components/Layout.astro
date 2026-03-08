@@ -1,0 +1,66 @@
+---
+import '../styles/global.css';
+
+interface Props {
+	title: string;
+	description?: string;
+	ogImage?: string;
+}
+
+const { 
+	title, 
+	description = "てるさんのポートフォリオとブログ",
+	ogImage = "/ogp.png" // デフォルトのOGP画像パス (public/ogp.png)
+} = Astro.props;
+const canonicalURL = new URL(Astro.url.pathname, Astro.site || 'https://terusan.vercel.app');
+---
+
+<!doctype html>
+<html lang="ja">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width" />
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<meta name="generator" content={Astro.generator} />
+		<meta name="description" content={description} />
+		<title>{title} | てるさんのサイト</title>
+
+		<!-- Open Graph / Facebook -->
+		<meta property="og:type" content="website" />
+		<meta property="og:url" content={canonicalURL} />
+		<meta property="og:title" content={`${title} | てるさんのサイト`} />
+		<meta property="og:description" content={description} />
+		<meta property="og:image" content={new URL(ogImage, canonicalURL)} />
+
+		<!-- Twitter -->
+		<meta property="twitter:card" content="summary_large_image" />
+		<meta property="twitter:url" content={canonicalURL} />
+		<meta property="twitter:title" content={`${title} | てるさんのサイト`} />
+		<meta property="twitter:description" content={description} />
+		<meta property="twitter:image" content={new URL(ogImage, canonicalURL)} />
+	</head>
+	<body>
+		<div class="layout-container">
+			<slot name="header" />
+			<main class="main-content">
+				<slot />
+			</main>
+			<slot name="footer" />
+		</div>
+	</body>
+</html>
+
+<style>
+	.layout-container {
+		display: flex;
+		flex-direction: column;
+		min-height: 100vh;
+	}
+
+	.main-content {
+		flex: 1;
+		width: 100%;
+		padding-top: var(--spacing-8);
+		padding-bottom: var(--spacing-16);
+	}
+</style>

@@ -1,0 +1,106 @@
+---
+const pathname = new URL(Astro.request.url).pathname;
+const currentPath = pathname.slice(1); // remove leading slash
+
+const navItems = [
+  { path: '', label: 'Home' },
+  { path: 'about', label: 'About' },
+  { path: 'portfolio', label: 'Portfolio' },
+  { path: 'blog', label: 'Blog' },
+  { path: 'tools', label: 'Tools' },
+];
+---
+
+<header class="site-header">
+  <div class="container header-container">
+    <a href="/" class="site-logo">
+      <span class="logo-text">Terusan<span class="text-accent">.</span></span>
+    </a>
+    <nav class="main-nav">
+      <ul class="nav-list">
+        {navItems.map(item => {
+           // 現在のパスがアイテムのパスと完全一致するか、サブパス（blog/xxxなど）に含まれるかを判定
+           const isActive = currentPath === item.path || (item.path !== '' && currentPath.startsWith(item.path));
+           return (
+            <li class="nav-item">
+              <a 
+                href={`/${item.path}`} 
+                class={`nav-link ${isActive ? 'active' : ''}`}
+              >
+                {item.label}
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<style>
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background-color: rgba(10, 10, 10, 0.85);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--color-border);
+    padding: var(--spacing-4) 0;
+  }
+
+  .header-container {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .logo-text {
+    font-size: var(--font-size-xl);
+    font-weight: 700;
+    letter-spacing: -0.025em;
+  }
+
+  .nav-list {
+    display: flex;
+    gap: var(--spacing-6);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .nav-link {
+    font-size: var(--font-size-sm);
+    font-weight: 500;
+    color: var(--color-text-secondary);
+    padding: var(--spacing-2) 0;
+    position: relative;
+  }
+
+  .nav-link:hover {
+    color: var(--color-text-primary);
+  }
+
+  .nav-link.active {
+    color: var(--color-accent-primary);
+  }
+
+  /* Active state underline animation */
+  .nav-link::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 2px;
+    background-color: var(--color-accent-primary);
+    transform: scaleX(0);
+    transform-origin: right;
+    transition: transform var(--transition-normal);
+  }
+
+  .nav-link:hover::after,
+  .nav-link.active::after {
+    transform: scaleX(1);
+    transform-origin: left;
+  }
+</style>

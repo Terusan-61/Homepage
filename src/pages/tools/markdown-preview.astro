@@ -1,0 +1,223 @@
+---
+import Layout from '../../components/Layout.astro';
+import Header from '../../components/Header.astro';
+import Footer from '../../components/Footer.astro';
+---
+
+<Layout title="Markdown Preview Tool">
+  <Header slot="header" />
+  
+  <div class="container container-wide">
+    <div class="tool-header">
+      <div class="header-left">
+        <a href="/tools" class="back-link">&larr; Back to Tools</a>
+        <h1 class="tool-title">Markdown Preview</h1>
+      </div>
+      <p class="tool-description">
+        左側にMarkdownを入力すると、右側にリアルタイムでプレビューが表示されます。
+        書式（太字、見出し、リストなど）の確認に便利です。
+      </p>
+    </div>
+
+    <div class="editor-workspace">
+      <!-- Editor Column -->
+      <div class="editor-col">
+        <div class="col-header">
+          <h2 class="col-title">Editor</h2>
+          <button id="clear-btn" class="btn-secondary btn-sm">Clear</button>
+        </div>
+        <textarea 
+          id="markdown-input" 
+          class="text-area" 
+          placeholder="ここにMarkdownを入力してください...&#10;&#10;# 見出し&#10;## 中見出し&#10;&#10;- リスト項目 1&#10;- リスト項目 2&#10;&#10;**太字のテキスト**や、[リンク](https://astro.build/)も使えます。"
+        ></textarea>
+      </div>
+
+      <!-- Preview Column -->
+      <div class="preview-col">
+        <div class="col-header">
+          <h2 class="col-title">Preview</h2>
+          <button id="copy-html-btn" class="btn-primary btn-sm">Copy HTML</button>
+        </div>
+        <div id="preview-output" class="preview-area post-content">
+          <!-- Markdown preview is rendered here -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <Footer slot="footer" />
+</Layout>
+
+<script>
+  // Astro経由のクライアントサイドスクリプトでは、npmモジュールをimport可能
+  import { marked } from 'marked';
+  import DOMPurify from 'dompurify';
+
+  const inputEl = document.getElementById('markdown-input') as HTMLTextAreaElement;
+  const outputEl = document.getElementById('preview-output');
+  const clearBtn = document.getElementById('clear-btn');
+  const copyHtmlBtn = document.getElementById('copy-html-btn');
+
+  // 初期テキストの設定 (オプション)
+  const defaultText = `# 見出し1\n## 見出し2\n\nこれは**Markdown**のプレビューツールです。\n\n- リアルタイムで変換されます\n- [marked.js](https://marked.js.org/)を使用しています\n- 安全のためにDOMPurifyでサニタイズしています`;
+  
+  if (inputEl && inputEl.value === '') {
+    inputEl.value = defaultText;
+  }
+
+  // Markdownをパースしてプレビューを更新する関数
+  function updatePreview() {
+    if (!inputEl || !outputEl) return;
+    const rawMarkdown = inputEl.value;
+    
+    // markedでHTMLに変換し、DOMPurifyでサニタイズ（XSS対策）する
+    const rawHtml = marked.parse(rawMarkdown) as string;
+    const cleanHtml = DOMPurify.sanitize(rawHtml);
+    
+    outputEl.innerHTML = cleanHtml;
+  }
+
+  // イベントリスナー
+  if (inputEl) {
+    inputEl.addEventListener('input', updatePreview);
+  }
+
+  if (clearBtn) {
+    clearBtn.addEventListener('click', () => {
+      if (inputEl) {
+        inputEl.value = '';
+        updatePreview();
+        inputEl.focus();
+      }
+    });
+  }
+
+  if (copyHtmlBtn) {
+    copyHtmlBtn.addEventListener('click', async () => {
+      if (outputEl) {
+        try {
+          await navigator.clipboard.writeText(outputEl.innerHTML);
+          const originalText = copyHtmlBtn.textContent;
+          copyHtmlBtn.textContent = 'Copied!';
+          setTimeout(() => {
+            copyHtmlBtn.textContent = originalText;
+          }, 2000);
+        } catch (err) {
+          console.error('Failed to copy HTML: ', err);
+        }
+      }
+    });
+  }
+
+  // 初期表示の更新
+  updatePreview();
+</script>
+
+<style>
+  /* 共通スタイルと少し広いレイアウトの提供 */
+  .container-wide {
+    max-width: var(--max-width-wide);
+  }
+
+  .tool-header {
+    margin-bottom: var(--spacing-6);
+    padding-bottom: var(--spacing-4);
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .back-link {
+    display: inline-block;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+    margin-bottom: var(--spacing-2);
+  }
+
+  .back-link:hover {
+    color: var(--color-accent-primary);
+  }
+
+  .tool-title {
+    font-size: var(--font-size-3xl);
+    margin-bottom: var(--spacing-2);
+  }
+
+  .tool-description {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+  }
+
+  /* 2カラムのエディタレイアウト */
+  .editor-workspace {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--spacing-6);
+    height: 600px; /* デスクトップでの固定高 */
+  }
+
+  @media (min-width: 900px) {
+    .editor-workspace {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  .editor-col, .preview-col {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    background-color: var(--color-bg-base);
+  }
+
+  .col-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background-color: var(--color-bg-surface);
+    padding: var(--spacing-3) var(--spacing-4);
+    border: 1px solid var(--color-border);
+    border-bottom: none;
+    border-radius: var(--border-radius-md) var(--border-radius-md) 0 0;
+  }
+
+  .col-title {
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin: 0;
+  }
+
+  .btn-sm {
+    padding: var(--spacing-1) var(--spacing-3);
+    font-size: 0.75rem;
+  }
+
+  .text-area, .preview-area {
+    flex: 1;
+    width: 100%;
+    border: 1px solid var(--color-border);
+    border-radius: 0 0 var(--border-radius-md) var(--border-radius-md);
+    padding: var(--spacing-6);
+    background-color: var(--color-bg-surface);
+    overflow-y: auto;
+  }
+
+  .text-area {
+    color: var(--color-text-primary);
+    font-family: monospace;
+    font-size: var(--font-size-base);
+    resize: none;
+    line-height: 1.5;
+  }
+
+  .text-area:focus {
+    outline: none;
+    border-color: var(--color-accent-primary);
+  }
+
+  .preview-area {
+    background-color: var(--color-bg-base); /* プレビュー側は背景を少し暗く */
+  }
+
+  /* プレビュー内のスタイルは、blog/[slug].astroの .post-content グローバルスタイルを利用 */
+</style>

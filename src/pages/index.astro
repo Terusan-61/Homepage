@@ -1,0 +1,175 @@
+---
+import Layout from '../components/Layout.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+
+import { getCollection } from 'astro:content';
+
+const allPosts = await getCollection('blog');
+const sortedPosts = allPosts.sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+const recentPosts = sortedPosts.slice(0, 3);
+
+const topTools = [
+  { title: "Character Count", desc: "リアルタイム文字数カウントツール", url: "/tools/character-count" },
+  { title: "Text Converter", desc: "大文字/小文字等のテキスト変換器", url: "/tools/text-converter" }
+];
+---
+
+<Layout title="Home">
+  <Header slot="header" />
+  
+  <div class="container">
+    <section class="hero-section">
+      <div class="hero-content">
+        <h1 class="hero-title">Hello, I'm <span class="text-accent">てるさん</span>.</h1>
+        <p class="hero-subtitle">Typing Enthusiast / Developer / Creator</p>
+        <p class="hero-text">
+          日頃作っているChrome拡張機能、タイピングの記録、そして自分用の便利なWebツールをまとめたポートフォリオサイトです。
+        </p>
+        <div class="hero-actions">
+          <a href="/portfolio" class="btn-primary">View Portfolio</a>
+          <a href="/about" class="btn-secondary">About Me</a>
+        </div>
+      </div>
+    </section>
+
+    <div class="dashboard-grid">
+      <!-- Recent Posts Section -->
+      <section class="widget-section">
+        <div class="widget-header">
+          <h2 class="widget-title">Latest Blog Posts</h2>
+          <a href="/blog" class="widget-link">View all &rarr;</a>
+        </div>
+        <div class="widget-list">
+          {recentPosts.map(post => (
+            <a href={`/blog/${post.slug}`} class="card widget-card">
+              <h3>{post.data.title}</h3>
+              <span class="post-date">{post.data.pubDate.toISOString().split('T')[0]}</span>
+            </a>
+          ))}
+        </div>
+      </section>
+
+      <!-- Top Tools Section -->
+      <section class="widget-section">
+        <div class="widget-header">
+          <h2 class="widget-title">My Tools</h2>
+          <a href="/tools" class="widget-link">View all tools &rarr;</a>
+        </div>
+        <div class="widget-list">
+          {topTools.map(tool => (
+            <a href={tool.url} class="card widget-card">
+              <h3>{tool.title}</h3>
+              <p class="tool-desc">{tool.desc}</p>
+            </a>
+          ))}
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <Footer slot="footer" />
+</Layout>
+
+<style>
+  .hero-section {
+    padding: var(--spacing-16) 0;
+    border-bottom: 1px solid var(--color-border);
+    margin-bottom: var(--spacing-12);
+  }
+
+  .hero-title {
+    font-size: var(--font-size-4xl);
+    letter-spacing: -0.05em;
+    margin-bottom: var(--spacing-2);
+  }
+
+  .hero-subtitle {
+    font-size: var(--font-size-xl);
+    color: var(--color-text-primary);
+    margin-bottom: var(--spacing-6);
+    font-weight: 500;
+  }
+
+  .hero-text {
+    max-width: 600px;
+    font-size: var(--font-size-lg);
+    margin-bottom: var(--spacing-8);
+  }
+
+  .hero-actions {
+    display: flex;
+    gap: var(--spacing-4);
+  }
+
+  .dashboard-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--spacing-8);
+  }
+
+  @media (min-width: 768px) {
+    .dashboard-grid {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  .widget-section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-4);
+  }
+
+  .widget-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--color-border);
+    padding-bottom: var(--spacing-2);
+  }
+
+  .widget-title {
+    font-size: var(--font-size-xl);
+    margin: 0;
+  }
+
+  .widget-link {
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
+  }
+
+  .widget-link:hover {
+    color: var(--color-accent-primary);
+  }
+
+  .widget-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-4);
+  }
+
+  .widget-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-2);
+    text-decoration: none;
+    color: inherit;
+    padding: var(--spacing-4);
+  }
+
+  .widget-card h3 {
+    margin: 0;
+    font-size: var(--font-size-lg);
+  }
+
+  .post-date {
+    font-size: var(--font-size-sm);
+    color: var(--color-text-muted);
+  }
+
+  .tool-desc {
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
+    margin: 0;
+  }
+</style>
