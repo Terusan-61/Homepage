@@ -4,6 +4,43 @@ import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import { Image } from 'astro:assets';
 import terusanIcon from '../images/terusan.png';
+
+// タイピング実績スクリーンショット画像のインポート
+import typingplusBasicImg from '../images/typing/typingplus_basic.png';
+import playgramAssessmentImg from '../images/typing/playgram_typing_assessment.png';
+import sushidaImg from '../images/typing/sushida.png';
+import typingerzImg from '../images/typing/typingerz.png';
+import taisokuImg from '../images/typing/taisoku.png';
+
+// タイピング実績リストの定義
+const typingRecords = [
+  {
+    title: "タイピングplus Lv.70 到達済み",
+  },
+  {
+    title: "タイピングplus 基本練習 スコア839",
+    image: typingplusBasicImg,
+  },
+  {
+    title: "プレイグラムタイピング Lv.100 タイピングのかみ 到達済み",
+  },
+  {
+    title: "プレイグラムタイピング 腕試し アルティメット級 スコア1,443",
+    image: playgramAssessmentImg,
+  },
+  {
+    title: "寿司打 高級 20,760円お得",
+    image: sushidaImg,
+  },
+  {
+    title: "タイピンガーZ 最高タイプ速度 775打鍵/分 (コロシアム Z6討伐)",
+    image: typingerzImg,
+  },
+  {
+    title: "タイピング速度測定 S+9 350打鍵",
+    image: taisokuImg,
+  },
+];
 ---
 
 <Layout title="About">
@@ -24,7 +61,8 @@ import terusanIcon from '../images/terusan.png';
           世の中の便利を増やすというモットーの元、活動しています。
         </p>
         <p>
-          また、これまで個人でChrome拡張機能の開発なども行ってきました。
+          また、これまで個人でChrome拡張機能の開発なども行っており、現在はタイピング練習サイト「タイピングplus」の<strong>公認拡張機能（TypingPlus Tracker Pro）</strong>の開発・運用も手掛けています。
+          詳しくは <a href="/portfolio" class="about-link">Portfolio</a> をご覧ください！
         </p>
       </section>
 
@@ -46,11 +84,23 @@ import terusanIcon from '../images/terusan.png';
           <div class="resume-item">
             <h3>主な実績・記録</h3>
             <ul class="resume-list">
-              <li>プレイグラムタイピング Lv.100 タイピングのかみ 到達済み</li>
-              <li>プレイグラムタイピング 腕試し アルティメット級 スコア1,347</li>
-              <li>タイピング速度測定 S+9 350打鍵</li>
-              <li>寿司打 高級 19,760円分お得</li>
-              <li>タイピンガーZ コロシアム Z6討伐</li>
+              {typingRecords.map(record => (
+                <li class="record-item">
+                  <span class="record-title">{record.title}</span>
+                  {record.image && (
+                    <button
+                      type="button"
+                      class="thumbnail-trigger"
+                      data-image={record.image.src}
+                      data-title={record.title}
+                      title="クリックしてスクリーンショットを拡大表示"
+                    >
+                      <Image src={record.image} alt={`${record.title}のスクリーンショット`} width={56} height={36} class="thumbnail-img" />
+                      <span class="thumbnail-label">📸 証拠画像</span>
+                    </button>
+                  )}
+                </li>
+              ))}
             </ul>
           </div>
         </div>
@@ -62,8 +112,68 @@ import terusanIcon from '../images/terusan.png';
     </div>
   </div>
 
+  <!-- スクリーンショット拡大表示用モーダル -->
+  <dialog id="screenshot-modal" class="screenshot-modal" aria-labelledby="modal-title">
+    <div class="modal-wrapper">
+      <div class="modal-header">
+        <h3 id="modal-title" class="modal-title"></h3>
+        <button type="button" class="modal-close-btn" id="modal-close" aria-label="閉じる">&times;</button>
+      </div>
+      <div class="modal-body">
+        <img id="modal-image" src="" alt="" class="modal-img" />
+      </div>
+      <div class="modal-footer">
+        <p class="modal-hint">※ 背景または右上の「&times;」、Escapeキーで閉じます</p>
+      </div>
+    </div>
+  </dialog>
+
   <Footer slot="footer" />
 </Layout>
+
+<script>
+  // スクリーンショット拡大モーダルの制御
+  const modal = document.getElementById('screenshot-modal') as HTMLDialogElement | null;
+  const modalImage = document.getElementById('modal-image') as HTMLImageElement | null;
+  const modalTitle = document.getElementById('modal-title');
+  const closeBtn = document.getElementById('modal-close');
+  const triggers = document.querySelectorAll<HTMLButtonElement>('.thumbnail-trigger');
+
+  if (modal && modalImage && modalTitle) {
+    // サムネイルボタンをクリックした時にモーダルを表示
+    triggers.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const imgSrc = btn.dataset.image;
+        const title = btn.dataset.title || '';
+        if (imgSrc) {
+          modalImage.src = imgSrc;
+          modalImage.alt = title;
+          modalTitle.textContent = title;
+          modal.showModal();
+        }
+      });
+    });
+
+    // 閉じるボタンクリック時
+    closeBtn?.addEventListener('click', () => {
+      modal.close();
+    });
+
+    // モーダル背景（Backdrop）クリック時に閉じる
+    modal.addEventListener('click', (event) => {
+      const rect = modal.getBoundingClientRect();
+      const isInDialog = (
+        rect.top <= event.clientY &&
+        event.clientY <= rect.top + rect.height &&
+        rect.left <= event.clientX &&
+        event.clientX <= rect.left + rect.width
+      );
+      if (!isInDialog) {
+        modal.close();
+      }
+    });
+  }
+</script>
 
 <style>
   .page-header {
@@ -124,24 +234,197 @@ import terusanIcon from '../images/terusan.png';
     letter-spacing: 0.05em;
   }
 
-  .resume-item p, .resume-list {
+  .resume-item p {
     font-size: var(--font-size-lg);
     color: var(--color-text-primary);
     font-weight: 500;
   }
 
   .resume-list {
-    list-style-position: inside;
+    list-style: none;
     margin: 0;
     padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-1);
   }
 
-  .resume-list li {
-    margin-bottom: var(--spacing-1);
+  .record-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-3);
+    padding: var(--spacing-2) 0;
+    border-bottom: 1px dashed var(--color-border);
+    font-size: var(--font-size-base);
+  }
+
+  .record-item:last-child {
+    border-bottom: none;
+  }
+
+  .record-title {
+    color: var(--color-text-primary);
+    font-weight: 500;
+    line-height: 1.4;
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-2);
+  }
+
+  .record-title::before {
+    content: "•";
+    color: var(--color-accent-primary);
+    font-size: 1.2em;
+    line-height: 1;
+  }
+
+  .thumbnail-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-2);
+    padding: 2px 8px 2px 4px;
+    background-color: var(--color-bg-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--border-radius-md);
+    cursor: pointer;
+    transition: all var(--transition-fast);
+    flex-shrink: 0;
+    text-decoration: none;
+  }
+
+  .thumbnail-trigger:hover {
+    border-color: var(--color-accent-primary);
+    background-color: var(--color-bg-elevated);
+    box-shadow: 0 0 10px var(--color-accent-muted);
+    transform: translateY(-1px);
+  }
+
+  .thumbnail-img {
+    width: 44px;
+    height: 28px;
+    object-fit: cover;
+    border-radius: var(--border-radius-sm);
+    display: block;
+  }
+
+  .thumbnail-label {
+    font-size: 0.75rem;
+    color: var(--color-accent-primary);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  /* スクリーンショット拡大モーダル */
+  .screenshot-modal {
+    margin: auto;
+    padding: 0;
+    border: 1px solid var(--color-border);
+    border-radius: var(--border-radius-lg);
+    background-color: var(--color-bg-surface);
+    color: var(--color-text-primary);
+    max-width: 92vw;
+    max-height: 90vh;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.7);
+    overflow: hidden;
+  }
+
+  .screenshot-modal::backdrop {
+    background-color: rgba(0, 0, 0, 0.85);
+    backdrop-filter: blur(4px);
+  }
+
+  .modal-wrapper {
+    display: flex;
+    flex-direction: column;
+    max-height: 90vh;
+  }
+
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--spacing-3) var(--spacing-4);
+    border-bottom: 1px solid var(--color-border);
+    background-color: var(--color-bg-elevated);
+  }
+
+  .modal-title {
+    font-size: var(--font-size-base);
+    color: var(--color-accent-primary);
+    margin: 0;
+    font-weight: 600;
+  }
+
+  .modal-close-btn {
+    background: transparent;
+    border: none;
+    color: var(--color-text-secondary);
+    font-size: 1.75rem;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0 var(--spacing-2);
+    transition: color var(--transition-fast);
+  }
+
+  .modal-close-btn:hover {
+    color: var(--color-accent-primary);
+  }
+
+  .modal-body {
+    padding: var(--spacing-4);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: auto;
+    background-color: var(--color-bg-base);
+  }
+
+  .modal-img {
+    max-width: 100%;
+    max-height: 68vh;
+    object-fit: contain;
+    border-radius: var(--border-radius-sm);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+  }
+
+  .modal-footer {
+    padding: var(--spacing-2) var(--spacing-4);
+    border-top: 1px solid var(--color-border);
+    text-align: center;
+    background-color: var(--color-bg-elevated);
+  }
+
+  .modal-hint {
+    font-size: var(--font-size-sm);
+    color: var(--color-text-muted);
+    margin: 0;
+  }
+
+  @media (max-width: 600px) {
+    .record-item {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: var(--spacing-2);
+    }
+
+    .thumbnail-trigger {
+      align-self: flex-end;
+    }
   }
 
   .mt-4 { margin-top: var(--spacing-4); }
   .text-muted { color: var(--color-text-muted); }
+
+  .about-link {
+    color: var(--color-accent-primary);
+    text-decoration: underline;
+    font-weight: 500;
+  }
+
+  .about-link:hover {
+    color: var(--color-accent-hover);
+  }
 
   .border-accent {
     border-color: var(--color-accent-muted);

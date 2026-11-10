@@ -2,14 +2,24 @@
 import Layout from '../components/Layout.astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
+import { Image } from 'astro:assets';
+import typingplusIcon from '../images/typingplus-icon.png';
 
 const projects = [
+  {
+    title: "TypingPlus Tracker Pro",
+    description: "タイピング練習サイト「タイピングplus」公認の総合拡張ツール。ログ保存、単語帳、オリジナルトロフィー、ダメージシミュレーター、集中モード、ログ分析など多彩な機能を搭載した現在の主力開発プロジェクトです。",
+    tags: ["Chrome Extension", "JavaScript", "Typing.plus", "公認ツール", "主力開発"],
+    link: "https://chromewebstore.google.com/detail/lldiabmdaldlfjllphmhoppbkppddlki?utm_source=item-share-cb",
+    image: typingplusIcon,
+    featured: true
+  },
   {
     title: "Playgram XP Tracker Blue",
     description: "プレイグラムタイピング サイトでの練習ログを収集・分析し、個人の成長や改善点を可視化、さらにはゲーミフィケーションまでを取り入れるためのChrome専用拡張機能です。",
     tags: ["Chrome Extension", "JavaScript", "Data Analysis"],
     link: "https://chromewebstore.google.com/detail/ljdadihilfohglkjeokmgobbpkneeeno?utm_source=item-share-cb",
-    featured: true
+    featured: false
   },
   {
     title: "簡易タイピングゲーム",
@@ -42,7 +52,12 @@ const projects = [
       {projects.map(project => (
         <div class={`card project-card ${project.featured ? 'featured-card' : ''}`}>
           {project.featured && <div class="featured-badge">Featured</div>}
-          <h2 class="project-title">{project.title}</h2>
+          <div class="project-header">
+            {project.image && (
+              <Image src={project.image} alt={`${project.title}のアイコン`} class="project-icon" width={48} height={48} />
+            )}
+            <h2 class="project-title">{project.title}</h2>
+          </div>
           <p class="project-desc">{project.description}</p>
           <div class="project-tags">
             {project.tags.map(tag => (
@@ -50,7 +65,9 @@ const projects = [
             ))}
           </div>
           <div class="project-footer">
-            <a href={project.link} class="btn-secondary project-link">詳細を見る &rarr;</a>
+            <a href={project.link} target={project.link.startsWith('http') ? '_blank' : undefined} rel={project.link.startsWith('http') ? 'noopener noreferrer' : undefined} class="btn-secondary project-link">
+              詳細を見る &rarr;
+            </a>
           </div>
         </div>
       ))}
@@ -114,10 +131,25 @@ const projects = [
     box-shadow: 0 2px 4px rgba(0,0,0,0.2);
   }
 
-  .project-title {
-    font-size: var(--font-size-xl);
+  .project-header {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-3);
     margin-bottom: var(--spacing-3);
     padding-right: var(--spacing-6); /* バッジとの被り防止 */
+  }
+
+  .project-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: var(--border-radius-md);
+    flex-shrink: 0;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  }
+
+  .project-title {
+    font-size: var(--font-size-xl);
+    margin-bottom: 0;
   }
 
   .project-desc {
